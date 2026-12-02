@@ -1,6 +1,6 @@
 import psycopg
 import os
-from fastapi import HTTPException
+from src.modules.exceptions import database_error_handler
 import logging
 import json
 
@@ -25,36 +25,20 @@ class DBConnection:
             else:
                 await self.conn.rollback()
             await self.conn.close()
-            
+
+@database_error_handler        
 async def add_docs(file_path: str, chunks: str, embed: list):
     async with DBConnection() as conn:
             async with conn.cursor() as cur:
-                logger.info('Подготавливаю данные для БД...')
+                logger.info('🔄 Подготавливаю данные для БД...')
                 
-                try:
-                    data_to_insert = [
+                data_to_insert = [
                         (chunks.page_content, str(file_path), embed, json.dumps(chunks.metadata))
                         for chunks, embed in zip(chunks, embed)
-                    ]
-                except AttributeError as e:
-                    logger.error(f'Ошибка структуры данных:  {e}')
-                    raise
-                except TypeError as e:
-                    logger.error(f'Ошибка серилизации:  {e}')
-                    raise
-                except Exception as e:
-                    logger.critical(f'Критическая ошибка при работе с данными:  {e}')
-                    raise
+                ]
                 
-                logger.info('Успешно! Записываю данные в БД...')
+                logger.info('ℹ️ Успешно! Записываю данные в БД...')
                 
-                try:
-                    await cur.execute('DELETE FROM documents_chunks WHERE file_path = %s', (str(file_path),))
-                    await cur.executemany("""INSERT INTO documents_chunks (content, file_path, embedding, metadata) VALUES (%s, %s, %s, %s)""", data_to_insert)
-                    logger.info('Успешно записанно в БД!')
-                except psycopg.errors.UndefinedTable:
-                    logger.error('Таблица не найдена или не создана!')
-                    raise HTTPException(status_code=500, detail='Таблица не найдена или не создана')
-                except Exception as e:
-                    logger.critical(f'Критическая ошибка при работе с БД:  {e}')
-                    raise 
+                await cur.execute('DELETE FROM documents_chunks WHERE file_path = %s', (str(file_path),))
+                await cur.executemany("""INSERT INTO documents_chunks (content, file_path, embedding, metadata) VALUES (%s, %s, %s, %s)""", data_to_insert)
+                logger.info('ℹ️ Успешно записанно в БД!')

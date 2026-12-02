@@ -2,11 +2,11 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-from core.schema import Message_send
+from src.core.schema import Message_send
 from fastapi import FastAPI
-from modules.ollama import send_message
+from src.modules.ollama import send_message
 from contextlib import asynccontextmanager
-from modules.init_db import init_db
+from src.modules.init_db import init_db
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
