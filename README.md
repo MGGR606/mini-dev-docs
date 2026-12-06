@@ -137,13 +137,16 @@ Reliability, observability, and correct error handling are prioritized over maxi
 - [x] Document metadata storage.
 - [x] Per-file re-ingestion without duplicate chunks.
 - [x] Logging and per-file error handling.
+- [x] Vector similarity search implementation.
+- [x] Keyword search implementation.
+
 
 </details>
 
 <details>
 <summary>Planned</summary>
 
-- [ ] Documentation retrieval using vector similarity search.
+- [ ] Integration of retrieval methods into the RAG pipeline.
 - [ ] Context construction for LLM prompts.
 - [ ] RAG-based answer generation.
 - [ ] Source-aware answers.

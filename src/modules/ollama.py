@@ -40,3 +40,13 @@ async def embed_txt(target: list[str]):
     print(vectors[0][:10])
 
     return vectors
+
+@ollama_errors_handler
+async def query_embed(query: str):
+    logger.info('Начинаю векторизацию запроса...')
+    client = AsyncClient(host=OLLAMA_URL, timeout=float(TIMEOUT_SECONDS_EMB))
+    
+    resp = await client.embeddings(prompt=query, model='nomic-embed-text')
+    logger.info('Векторизация прошла успешно!')
+    
+    return resp.embedding
