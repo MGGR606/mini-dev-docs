@@ -3,7 +3,7 @@ import logging
 import asyncio
 from src.core.parsing_docs.text_spliter import split_text
 from src.core.parsing_docs.clean_docs import clean_fastapi_docs
-from src.modules.ollama import embed_txt
+from core.retriever.ollama_client import embed_txt
 from src.core.parsing_docs.db_uploader import add_docs
 
 logger = logging.getLogger(__name__)

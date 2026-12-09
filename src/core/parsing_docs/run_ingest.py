@@ -6,7 +6,6 @@ import asyncio
 import selectors
 from src.core.parsing_docs.ingest import ingest_files
 import logging
-from src.core.parsing_docs.retriever import vector_search
 
 logging.basicConfig(
     level=logging.INFO,
@@ -17,8 +16,8 @@ logging.basicConfig(
     ])
 
 async def main(user_input: str):
-    res = await vector_search(query='распаковка тела запроса сжатие пользовательский класс функция маршрутизатор спецификация метаданные', limit=3)
-    #res = await ingest_files(user_input)
+    res = await ingest_files(user_input)
+    print(res)
     
 if __name__ == '__main__':
     user_input = input('Вставьте или введите путь к папке с файлами:  ')
