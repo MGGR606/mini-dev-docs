@@ -6,12 +6,14 @@ import sys
 import asyncio
 from src.core.schema import message_send, query_search
 from fastapi import FastAPI
-from src.core.retriever.ollama_client import send_message
 from contextlib import asynccontextmanager
 from src.modules.init_db import init_db
 from src.core.retriever.db_search import keyword_search
-from src.core.retriever.ollama_client import query_embed
+from src.core.retriever.ollama_client import embed_query
 from src.core.retriever.db_search import vector_search
+from src.core.retriever.db_search import keyword_search
+from src.core.retriever.rrf import rrf
+from src.core.retriever.db_search import hybrid_search
 from src.core.retriever.reranker import Reranker
 import logging
 
@@ -44,9 +46,7 @@ async def root():
 
 @app.post('/chat/{id}')
 async def post_in_chat(id: int, message: message_send):
-    resp = await send_message([{'role': 'user', 'content': message.message}])
-    return resp
-
+    return 'В разработке...'
 @app.get('/chat/{id}')
 async def get_chat(id: int):
     return 'В разработке...'
@@ -55,17 +55,13 @@ async def get_chat(id: int):
 async def delete_chat(id: int):
     return 'В разработке...'
 
-@app.post('/keyword/')
-async def search_word(search: query_search):
-    resp = await keyword_search(search)
-    return resp
-
-@app.post('/embed/')
-async def search_embed(search: query_search):
-    txt = search.query
-    search.query = await query_embed(search.query)
+@app.post('/hybrid_search')
+async def hybrid_search(search: query_search):
+    result_keyword = await keyword_search(search) #Полнотекстовый поиск
+    search.query = await embed_query(search.query) #Векторизация запроса
     if search.query is not False and search.query is not None:
-        resp = await vector_search(search)
-        res = reranker.rank(txt, resp)
+        result_vector = await vector_search(search) #Векторный поиск
+        scores = rrf([result_keyword, result_vector]) #индекс 0 == id документа, а индекс 1 == score документа 
+        res = await hybrid_search(scores) #Результат
         return res
-    return 'Ошибка!'
+    return 'Ошибка! Попробуйте позже'
