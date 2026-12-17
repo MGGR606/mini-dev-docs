@@ -3,7 +3,7 @@ import logging
 import asyncio
 from src.core.parsing_docs.text_spliter import split_text
 from src.core.parsing_docs.clean_docs import clean_fastapi_docs
-from core.retriever.ollama_client import embed_txt
+from src.core.retriever.ollama_emb_client import embed_docs
 from src.core.parsing_docs.db_uploader import add_docs
 
 logger = logging.getLogger(__name__)
@@ -49,7 +49,7 @@ async def ingest_files(file_path: Path) -> dict:
             
             logger.info('Запуск векторизации...')
             txt_to_emb = [chunk.page_content for chunk in split_txt]
-            emb = await embed_txt(txt_to_emb)
+            emb = await embed_docs(txt_to_emb)
             
                 
             await add_docs(file_path=filepath, chunks=split_txt, embed=emb)

@@ -1,5 +1,7 @@
 from src.modules.exceptions import database_error_handler
 from src.modules.database import DBConnection
+from src.core.retriever.ollama_emb_client import embed_query
+from src.core.retriever.rrf import rrf
 from src.core.schema import query_search
 import logging
 
@@ -53,10 +55,20 @@ async def vector_search(search: query_search) -> list[int]:
             return result
 
 @database_error_handler
-async def hybrid_search(results: list):
+async def hybrid_search(search: query_search):
+    request = search.query
+    
+    if search.query == False and search.query == None:
+        return 'Ошибка!'
+    
+    result_keyword = await keyword_search(search) #Полнотекстовый поиск
+    search.query = await embed_query(search.query) #Векторизация запроса
+    result_vector = await vector_search(search) #Векторный поиск
+    scores = rrf([result_keyword, result_vector]) #индекс 0 == id документа, а индекс 1 == score документа 
+
     async with DBConnection() as conn:
         async with conn.cursor() as cur:
-            ids = [item[0] for item in results]
+            ids = [item[0] for item in scores]
             
             if not ids:
                 logger.error('[HYBRID_SEACRH] Не найдено ни одного ID в результатах')
@@ -75,4 +87,4 @@ async def hybrid_search(results: list):
                 return []
             
             logger.info('[HYBRID_SEACRH] Успешно! Гибридный поиск выполнен успешно!')
-            return result
+            return request, result
