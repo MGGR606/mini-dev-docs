@@ -23,9 +23,14 @@ async def embed_docs(target: list[str]):
 
 @ollama_errors_handler
 async def embed_query(query: str):
-    logger.info('[EMBEDDING_QUERY] Начинаю векторизацию запроса...')
+    try:
+        logger.info('[EMBEDDING_QUERY] Начинаю векторизацию запроса...')
+        
+        resp = await emb_client.embeddings(prompt=query, model='nomic-embed-text')
+        logger.info('[EMBEDDING_QUERY] Векторизация прошла успешно!')
+        
+        return resp.embedding
     
-    resp = await emb_client.embeddings(prompt=query, model='nomic-embed-text')
-    logger.info('[EMBEDDING_QUERY] Векторизация прошла успешно!')
-    
-    return resp.embedding
+    except Exception as e:
+        print(e)
+        return None

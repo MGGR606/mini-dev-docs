@@ -6,9 +6,18 @@ load_dotenv()
 import sys
 import asyncio
 import logging
+from uuid import UUID
 from fastapi import FastAPI
 from contextlib import asynccontextmanager
 from src.modules.init_db import init_db
+
+#CHAT SYSTEM AND LLM
+from src.core.llm.chat_service import search_chat
+from src.core.llm.chat_service import add_new_chat_message
+from src.core.llm.chat_service import add_new_message
+from src.core.llm.chat_service import read_chat_content
+from src.core.llm.ollama_client import send_message
+from src.core.llm.ollama_client import new_chat_send_message
 
 #SCHEMA
 from src.core.schema import message_send, query_search
@@ -16,9 +25,6 @@ from src.core.schema import message_send, query_search
 #RAG
 from src.core.retriever.db_search import hybrid_search
 from src.core.retriever.reranker import Reranker
-
-#LLM
-from src.core.llm.ollama_client import send_message
 
 logging.basicConfig(
     level=logging.INFO,
@@ -48,12 +54,22 @@ app = FastAPI(title='Mini Dev Docs', version='1.0.0', lifespan=lifespan)
 async def root():
     return {'status': 'ok'}
 
-@app.post('/chat/{id}')
-async def post_in_chat(id: int, search: query_search):
+@app.post('/chat')
+async def post_in_chat(search: query_search, id: UUID | None = None):
+    id_chat, new_chat = await search_chat(chat_id=id)
+    if id_chat is None:
+        return 'Произошла ошибка при поиске чата'
     req, res = await hybrid_search(search=search)
     request = f'Входные данные: {res}, Запрос пользователя: {req}'
-    print(request)
-    result = await send_message(query=request)
+    
+    if new_chat == 1:
+        result, mess = await new_chat_send_message(request=request, query=req)
+        res = await add_new_chat_message(chat_id=id_chat, messages=mess)
+        return result, f'ID вашего чата: {id_chat}. Запомните его или запишите куда то'
+    
+    messages = await read_chat_content(chat_id=id_chat)
+    result, mess = await send_message(request=request, query=req, mess=messages)
+    res = await add_new_message(chat_id=id_chat, messages=mess)
     return result
     
 @app.get('/chat/{id}')
@@ -63,14 +79,3 @@ async def get_chat(id: int):
 @app.delete('/chat/{id}')
 async def delete_chat(id: int):
     return 'В разработке...'
-
-#@app.post('/hybrid_search')
-#async def hybrid_search(search: query_search):
-#    result_keyword = await keyword_search(search) #Полнотекстовый поиск
-#    search.query = await embed_query(search.query) #Векторизация запроса
-#    if search.query is not False and search.query is not None:
-#        result_vector = await vector_search(search) #Векторный поиск
-#        scores = rrf([result_keyword, result_vector]) #индекс 0 == id документа, а индекс 1 == score документа 
-#        res = await hybrid_search(scores) #Результат
-#        return res
-#    return 'Ошибка! Попробуйте позже'
