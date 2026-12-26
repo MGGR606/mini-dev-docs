@@ -12,20 +12,20 @@ async def search_chat(chat_id: UUID | None):
             await conn.set_autocommit(True)
             async with conn.cursor() as cur:  
                 if chat_id is None:
-                    logger.info('ID не передали создаю новый..')
+                    logger.info('[SEARCH_CHAT] ID не передали создаю новый..')
                     await cur.execute('INSERT INTO chats DEFAULT VALUES RETURNING id;')
                     row = await cur.fetchone()
                     return row[0], 1
                 
-                logger.info('ID не пустой проверю есть ли чат')
+                logger.info('[SEARCH_CHAT] ID не пустой проверю есть ли чат')
                 await cur.execute('SELECT * FROM chats WHERE id = %s', (chat_id,))
                 res = await cur.fetchone()
                 
                 if res is None:
-                    logger.warning(f'Чат {chat_id} не найден!')
-                    return None
+                    logger.warning(f'[SEARCH_CHAT] Чат {chat_id} не найден!')
+                    return None, None
                 
-                logger.info(f'Чат есть {res[0]}')
+                logger.info(f'[SEARCH_CHAT] Чат есть {res[0]}')
                 return res[0], 0
         
     except Exception as e:
@@ -41,10 +41,10 @@ async def add_new_chat_message(chat_id: UUID | None, messages: list):
             async with conn.cursor() as cur:
                 await cur.executemany("""INSERT INTO messages (chat_id, sender, content)
                                                VALUES (%s, %s, %s)""", insert)
-                logger.info('Успешно записанно в БД')
+                logger.info('[ADD_NEW_CHAT_MESSAGE] Успешно записанно в БД')
             
     except Exception as e:
-        logger.error(f'Не удалось записать в БД. Ошибка: {e}')
+        logger.error(f'[ADD_NEW_CHAT_MESSAGE] Не удалось записать в БД. Ошибка: {e}')
         return f'Ошибка  {e}'
     
 @database_error_handler
@@ -57,7 +57,7 @@ async def add_new_message(chat_id: UUID | None, messages: list):
             async with conn.cursor() as cur:
                 await cur.executemany("""INSERT INTO messages (chat_id, sender, content)
                                                VALUES (%s, %s, %s)""", insert)
-                logger.info('Успешно записанно в БД')
+                logger.info('[ADD_NEW_MESSAGE] Успешно записанно в БД')
                 
     except Exception as e:
         logger.error(f'Не удалось записать в БД. Ошибка: {e}')
@@ -73,8 +73,25 @@ async def read_chat_content(chat_id: UUID):
                                   FROM messages
                                   WHERE chat_id = %s
                                   """, (chat_id,))
-                res = await cur.fetchall()
-                return res
+                return await cur.fetchall()
             
     except Exception as e:
         return f'Ошибка {e}'
+    
+@database_error_handler
+async def del_chat(chat_id: UUID):
+    try:
+        async with DBConnection() as conn:
+            await conn.set_autocommit(True)
+            async with conn.cursor() as cur:
+                await cur.execute('DELETE FROM chats WHERE id = %s RETURNING id', (chat_id,))
+                res = await cur.fetchone()
+                if res:
+                    logger.info('[DELETE_CHAT] Чат успешно удален!')
+                    return 'Чат удален'
+                logger.info('[DELETE_CHAT] Чат не удален, или не найден')
+                return '[DELETE_CHAT] Чат не удален, или не найден'
+            
+    except Exception as e:
+        logger.error(e)
+        return None
