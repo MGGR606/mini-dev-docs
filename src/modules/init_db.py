@@ -7,7 +7,8 @@ async def init_db():
             async with conn.cursor() as cur:
                 await cur.execute("""CREATE TABLE IF NOT EXISTS chats (
                                      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-                                     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+                                     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+                                     last_activity_at TIMESTAMPTZ NOT NULL DEFAULT now()
                                  );""")
                 
                 await cur.execute("""CREATE TABLE IF NOT EXISTS messages (

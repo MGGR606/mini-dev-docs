@@ -10,6 +10,7 @@ from uuid import UUID
 from fastapi import FastAPI
 from contextlib import asynccontextmanager
 from src.modules.init_db import init_db
+from src.modules.database import DBConnection
 
 #CHAT SYSTEM AND LLM
 from src.core.llm.chat_service import del_chat
@@ -37,6 +38,26 @@ logging.basicConfig(
 
 if sys.platform == "win32":
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+    
+async def run_chat_cleaner():
+    while True:
+        try:
+            async with DBConnection() as conn:
+                await conn.set_autocommit(True)
+                async with conn.cursor() as cur:
+                    await cur.execute("""
+                        DELETE FROM chats 
+                        WHERE last_activity_at < now() - interval '3 days';
+                    """)
+            print("База успешно очищена от старых чатов")
+
+        except asyncio.CancelledError:
+            print('Автоудаление отключается')
+            break
+        except Exception as e:
+            print(f"Ошибка при очистке чатов: {e}")
+
+        await asyncio.sleep(3600)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -45,8 +66,10 @@ async def lifespan(app: FastAPI):
     
     await init_db()
     
+    cleaner_task = asyncio.create_task(run_chat_cleaner())
     yield
     
+    cleaner_task.cancel()
     reranker.close()
     
 app = FastAPI(title='Mini Dev Docs', version='1.0.0', lifespan=lifespan)    
